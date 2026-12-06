@@ -14,19 +14,19 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@hono/node-server": "^1.14.0",
+    "@hono/node-server": "^1.19.19",
     "@loxley/chain": "workspace:*",
     "better-sqlite3": "^11.10.0",
     "dotenv": "^16.4.5",
-    "hono": "^4.7.0",
+    "hono": "^4.13.23",
     "viem": "^2.48.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.13.4",
     "tsx": "^4.21.0",
     "typescript": "^5.7.3",
-    "vitest": "^3.0.0"
+    "vitest": "^4.1.12"
   }
 }
