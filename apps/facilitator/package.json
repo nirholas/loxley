@@ -14,7 +14,7 @@
     "e2e": "tsx scripts/e2e.ts"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.19",
+    "@hono/node-server": "^2.1.11",
     "@loxley/chain": "workspace:*",
     "@x402/core": "^2.33.0",
     "@x402/evm": "^2.33.0",
