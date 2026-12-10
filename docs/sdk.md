@@ -30,8 +30,8 @@ A `FacilitatorClient` (structurally identical to `@x402/core`'s) that spreads a 
 ```ts
 const router = new FacilitatorRouter(
   [
-    { url: "https://facilitator.loxley.dev", name: "loxley", priority: 0 },
-    { url: "https://facilitator.canopyfinance.io", name: "canopy", priority: 1, headers: { "x-api-key": "..." } },
+    { url: "https://facilitator.example.com", name: "self-hosted", priority: 0 },
+    { url: "https://x402.t0ll.xyz", name: "toll", priority: 1 },
   ],
   { requireNetwork: "eip155:4663", cooldownMs: 30_000, failureThreshold: 2, onEvent: console.log },
 );
@@ -49,18 +49,18 @@ Behaviour:
 - `getSupported()` merges kinds, extensions and signers across facilitators.
 - `snapshot()` exposes per-facilitator counters for your dashboards.
 
-`KNOWN_FACILITATORS` lists the facilitators known to serve Robinhood Chain in the order Loxley recommends.
-
-Other facilitators serving eip155:4663 that you can add yourself:
+`KNOWN_FACILITATORS` lists the public facilitators verified to advertise `exact` on eip155:4663 in `/supported`. Today that is `x402.t0ll.xyz`. Loxley does not operate a hosted facilitator, so for production self-host one (`pnpm facilitator`, see [facilitator.md](facilitator.md)) and put it ahead of the public ones:
 
 ```ts
 const router = new FacilitatorRouter(
-  [...KNOWN_FACILITATORS, { url: "https://x402.t0ll.xyz", name: "toll", priority: 2 }],
+  [{ url: "https://facilitator.example.com", name: "self-hosted", priority: 0 }, ...KNOWN_FACILITATORS.map((f) => ({ ...f, priority: 2 }))],
   { requireNetwork: "eip155:4663" },
 );
 ```
 
-`x402.t0ll.xyz` serves mainnet (eip155:4663) only, not the testnet. Its `/supported` response advertises `exact` (x402 v1 and v2) and `upto`, and it checks the payee against the seller's ERC-8004 `agentWallet` (ERC-8478). It rate-limits per payer and per payTo and answers over the limit with a 4xx, which the router treats as definitive, so keep it at the lowest priority.
+`LOXLEY_LIVE=1 pnpm --filter @loxley/sdk test` re-checks every `KNOWN_FACILITATORS` entry against its live `/supported`.
+
+`x402.t0ll.xyz` serves mainnet (eip155:4663) only, not the testnet. Its `/supported` response advertises `exact` (x402 v1 and v2) and `upto`, and it checks the payee against the seller's ERC-8004 `agentWallet` (ERC-8478). It rate-limits per payer and per payTo and answers over the limit with a 4xx, which the router treats as definitive, so behind a self-hosted facilitator keep it at the lowest priority.
 
 ### createRobinhoodPayer(wallet, options?)
 

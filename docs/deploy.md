@@ -38,4 +38,4 @@ forge verify-contract 0xbE7523F2dd81cF23256342423A3CD898AA4E21E7 src/LoxleyEscro
 - Scan: same host class, read-only RPC (Alchemy recommended for the backfill). Persist `data/scan.db`.
 - Web: static, any CDN.
 
-Suggested hostnames, already referenced by `KNOWN_FACILITATORS` and the landing page: `facilitator.loxley.dev`, `scan.loxley.dev`, `loxley.dev`.
+Pick hostnames on a domain you control and add your facilitator's URL to the list you pass to `FacilitatorRouter`; `KNOWN_FACILITATORS` only lists public facilitators that answer `/supported` today.

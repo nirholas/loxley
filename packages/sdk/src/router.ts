@@ -16,7 +16,7 @@ export interface FacilitatorClient {
 type ResolvedEndpoint = { url: string; name: string; priority: number; headers?: Record<string, string> };
 
 export type FacilitatorEndpoint = {
-  /** Base URL, e.g. https://facilitator.loxley.dev */
+  /** Base URL, e.g. https://facilitator.example.com */
   url: string;
   /** Display name for logs and stats. Defaults to the URL host. */
   name?: string;
@@ -280,8 +280,12 @@ class DefinitiveError extends Error {
   }
 }
 
-/** The facilitators known to serve Robinhood Chain, in the order Loxley recommends. */
+/**
+ * Public facilitators verified to answer `/supported` with `exact` on Robinhood Chain mainnet
+ * (eip155:4663). Loxley does not run a hosted facilitator: for production, self-host one
+ * (`pnpm facilitator`) and put it first in your own list. Re-check with
+ * `LOXLEY_LIVE=1 pnpm --filter @loxley/sdk test`.
+ */
 export const KNOWN_FACILITATORS: FacilitatorEndpoint[] = [
-  { url: "https://facilitator.loxley.dev", name: "loxley", priority: 0 },
-  { url: "https://facilitator.canopyfinance.io", name: "canopy", priority: 1 },
+  { url: "https://x402.t0ll.xyz", name: "toll", priority: 0 },
 ];

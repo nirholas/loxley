@@ -20,7 +20,7 @@ import { FacilitatorRouter, KNOWN_FACILITATORS, registerRobinhoodMoneyParser } f
 import { x402ResourceServer } from "@x402/core/server";
 
 const router = new FacilitatorRouter(
-  [{ url: "https://facilitator.loxley.dev", name: "loxley", priority: 0 }],
+  [{ url: "https://facilitator.example.com", name: "self-hosted", priority: 0 }, ...KNOWN_FACILITATORS.map((f) => ({ ...f, priority: 1 }))],
   { requireNetwork: "eip155:4663", cooldownMs: 30_000, failureThreshold: 2 },
 );
 await router.refreshSupported();

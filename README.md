@@ -146,7 +146,7 @@ It cannot pay for the approval itself. `requestGasGrant(facilitatorUrl, address)
 
 ### Do I need to run a facilitator myself?
 
-No. `KNOWN_FACILITATORS` in `@loxley/sdk` lists two hosted URLs, and you can pass your own list to `FacilitatorRouter`. Check that the endpoints you rely on answer `/supported` before you depend on them. To self-host, set `FACILITATOR_PRIVATE_KEY` and run `pnpm facilitator`; see [docs/facilitator.md](docs/facilitator.md).
+Not to start. `KNOWN_FACILITATORS` in `@loxley/sdk` lists the public facilitators verified to serve Robinhood Chain mainnet (today `x402.t0ll.xyz`; `LOXLEY_LIVE=1 pnpm --filter @loxley/sdk test` re-checks them), and you can pass your own list to `FacilitatorRouter`. Loxley itself does not operate a hosted facilitator, so for production run your own and list it first. To self-host, set `FACILITATOR_PRIVATE_KEY` and run `pnpm facilitator`; see [docs/facilitator.md](docs/facilitator.md).
 
 ### What does the escrow add?
 

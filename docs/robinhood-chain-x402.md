@@ -71,9 +71,10 @@ The anvil/hardhat default accounts (`0xf39F…2266`, `0x7099…79C8`, `0x3C44…
 
 | Name | What | Scheme |
 |---|---|---|
-| Canopy | hosted facilitator, `facilitator.canopyfinance.io` | `exact-permit2-v2`, its own relayer contract `0x43A047aE20bd92eD3a37610062b48Dc314fD17Ff` and a `serviceId` witness |
+| Canopy | hosted facilitator, `facilitator.canopyfinance.io` (offline since at least 2026-12-10: the host answers "Application not found") | `exact-permit2-v2`, its own relayer contract `0x43A047aE20bd92eD3a37610062b48Dc314fD17Ff` and a `serviceId` witness |
 | r0x | hosted facilitator + SDK | Permit2 |
 | Hood x402 | paid-endpoint builder + hosted facilitator | Permit2 (site says EIP-3009; USDG has none) |
+| toll | hosted facilitator, `x402.t0ll.xyz`, in `KNOWN_FACILITATORS` | `exact` (x402 v1 and v2, EIP-3009 and Permit2), `upto` |
 | x402hood | audit / budget proxy in front of facilitators | |
 | AgentOS, Aeron, HISS | agent wallets and control planes | |
 
