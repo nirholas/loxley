@@ -60,7 +60,7 @@ const router = new FacilitatorRouter(
 );
 ```
 
-`x402.t0ll.xyz` supports `exact` only (no `upto`) and checks the payee against the seller's ERC-8004 `agentWallet` (ERC-8478). It rate-limits per payer and per payTo and answers over the limit with a 4xx, which the router treats as definitive, so keep it at the lowest priority.
+`x402.t0ll.xyz` serves mainnet (eip155:4663) only, not the testnet. Its `/supported` response advertises `exact` (x402 v1 and v2) and `upto`, and it checks the payee against the seller's ERC-8004 `agentWallet` (ERC-8478). It rate-limits per payer and per payTo and answers over the limit with a 4xx, which the router treats as definitive, so keep it at the lowest priority.
 
 ### createRobinhoodPayer(wallet, options?)
 
