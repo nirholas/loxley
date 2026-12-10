@@ -53,7 +53,7 @@ Behaviour:
 
 ### createRobinhoodPayer(wallet, options?)
 
-Returns a `fetch` that pays 402s in USDG on 4663 and 46630, using the reference exact EVM client. Opens the client's spend controls for USDG only, capped per payment at `options.maxAmountPerPayment` (atomic; default `"1000000"`, $1; `false` for no cap). `options.rpcUrls` overrides the RPC the client uses for Permit2 nonce and allowance reads.
+Returns a `fetch` that pays 402s in USDG on 4663 and 46630, using the reference exact EVM client. Opens the client's spend controls for USDG only, capped per payment at `options.maxAmountPerPayment` (atomic USDG, not dollars; default `"1000000"`, $1; `false` for no cap). A quote above the cap is rejected before anything is signed. `options.rpcUrls` overrides the RPC the client uses for Permit2 nonce and allowance reads.
 
 ### ensurePermit2Approval(wallet, network) / getApprovalState(client, owner, network)
 

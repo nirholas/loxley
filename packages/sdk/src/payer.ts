@@ -5,6 +5,9 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import { PERMIT2_ADDRESS, RPC_URLS, assetForNetwork, isRobinhoodNetwork, type RobinhoodNetwork } from "@loxley/chain";
 
+/** $1 of USDG (6 decimals), the default per-payment cap. */
+const DEFAULT_MAX_AMOUNT_ATOMIC = "1000000";
+
 export type PayerOptions = {
   /** Which Robinhood Chain networks this payer will pay on. Default: both. */
   networks?: RobinhoodNetwork[];
@@ -26,7 +29,7 @@ type ViemWallet = WalletClient<Transport, Chain, Account> & Pick<PublicClient, "
  *
  *   const wallet = createWalletClient({ account, chain: robinhoodChain, transport: http() }).extend(publicActions);
  *   const pay = createRobinhoodPayer(wallet);
- *   const res = await pay("https://api.example/quote?symbol=AAPL");
+ *   const res = await pay("https://api.example/quote");
  */
 export function createRobinhoodPayer(wallet: ViemWallet, options: PayerOptions = {}) {
   const networks = options.networks ?? (["eip155:4663", "eip155:46630"] as RobinhoodNetwork[]);
@@ -40,9 +43,17 @@ export function createRobinhoodPayer(wallet: ViemWallet, options: PayerOptions =
   const client = new x402Client();
   // USDG is not yet a default asset in the reference SDKs, and 2.24+ spend controls reject
   // non-default assets by default. Allow USDG on the configured networks explicitly.
+  // maxAmountPerPayment here is an atomic USDG amount. The reference client's top-level cap is a USD string
+  // ("$1") that only covers its default assets, so the atomic cap rides on each allowedAssets entry. Passing
+  // the atomic value at the top level would be read as dollars, and passing false there lifts the cap.
+  const cap = options.maxAmountPerPayment ?? DEFAULT_MAX_AMOUNT_ATOMIC;
   client.setSpendControls({
-    allowedAssets: networks.map((n) => ({ network: n, asset: assetForNetwork(n).address })),
-    maxAmountPerPayment: options.maxAmountPerPayment ?? false,
+    allowedAssets: networks.map((n) => ({
+      network: n,
+      asset: assetForNetwork(n).address,
+      ...(cap === false ? {} : { maxAmountPerPayment: cap }),
+    })),
+    maxAmountPerPayment: cap === false ? false : undefined,
   });
   registerExactEvmScheme(client, {
     signer,
