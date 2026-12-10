@@ -34,7 +34,7 @@ USDG on 4663 is an EIP-1967 proxy whose implementation exposes `DOMAIN_SEPARATOR
 
 1. A payer needs a one-time on-chain `approve(Permit2, amount)` before any x402 payment. `ensurePermit2Approval` sends it; `/gas-grant` funds it for USDG-only wallets.
 2. The `exact` scheme's `extra.assetTransferMethod` must be `"permit2"` on every 402, or reference clients try EIP-3009 and fail at the signature step. `registerRobinhoodMoneyParser` sets it.
-3. Reference clients at `@x402/core` 2.24+ apply spend controls that reject non-default assets. Until the upstream registration PR lands, `createRobinhoodPayer` allow-lists USDG per network.
+3. Reference clients at `@x402/core` 2.24+ apply spend controls that reject non-default assets. `createRobinhoodPayer` allow-lists USDG per network and puts its per-payment cap (default $1, atomic `"1000000"`) on that allow-list entry. `@x402/evm` 2.33.0 now lists USDG as a default asset, so the allow-list matters for older clients.
 
 ## Data flow of one payment
 

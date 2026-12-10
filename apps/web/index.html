@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Loxley: the x402 rail for Robinhood Chain</title>
 <meta name="description" content="Open facilitator, facilitator router, settlement explorer, escrow and agent identity for x402 payments in USDG on Robinhood Chain (eip155:4663).">
+<link rel="canonical" href="https://loxley.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Loxley">
+<meta property="og:title" content="Loxley: the x402 rail for Robinhood Chain">
+<meta property="og:description" content="Open facilitator, failover router, settlement explorer and escrow for x402 payments in USDG on Robinhood Chain (eip155:4663).">
+<meta property="og:url" content="https://loxley.dev/">
+<meta property="og:image" content="https://loxley.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Loxley: the x402 rail for Robinhood Chain">
+<meta name="twitter:description" content="Open facilitator, failover router, settlement explorer and escrow for x402 payments in USDG on Robinhood Chain (eip155:4663).">
+<meta name="twitter:image" content="https://loxley.dev/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Loxley","description":"Open-source x402 payment rail for Robinhood Chain: a self-hostable facilitator, a failover router SDK, a settlement explorer and a per-request escrow for USDG payments on eip155:4663 and eip155:46630.","codeRepository":"https://github.com/nirholas/loxley","programmingLanguage":"TypeScript","license":"https://www.apache.org/licenses/LICENSE-2.0","url":"https://loxley.dev/","author":{"@type":"Person","name":"nirholas","url":"https://github.com/nirholas"}}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
 <style>
 :root{--bg:#0e1116;--panel:#151920;--line:#252b36;--ink:#e8ebf0;--dim:#8d95a5;--green:#4fd18b;--green-ink:#0d3b26;--amber:#e9b25c;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Newsreader",Georgia,serif}
@@ -57,7 +71,7 @@ footer{padding:28px 0 48px;color:var(--dim);font-family:var(--mono);font-size:12
 <h2>What was missing</h2>
 <p class="lede">The reference x402 SDKs know Base and Solana. Robinhood Chain had facilitators, but no rail.</p>
 <div class="why">
-<div><h3>Clients refused to pay</h3><p>USDG is not a registered default asset, so a stock reference client rejects a 4663 quote before it ever signs. Registration is in flight upstream; Loxley ships the runtime shim so reference clients and servers work on 4663 today.</p></div>
+<div><h3>Clients refused to pay</h3><p>USDG was not a registered default asset, so a stock reference client rejected a 4663 quote before it ever signed. <code>@x402/evm</code> 2.33.0 now lists USDG in its default-asset table; Loxley ships the runtime shim for clients on older releases.</p></div>
 <div><h3>One facilitator, one point of failure</h3><p>Every seller pointed at a single hosted verify/settle endpoint. The router scores facilitators by latency and benches the ones that fail, without ever retrying a settle that might have landed.</p></div>
 <div><h3>No approval path for fresh wallets</h3><p>Without EIP-2612 a payer needs one on-chain approve() and the ETH to pay for it. The facilitator grants exactly that gas to wallets that hold USDG and nothing else.</p></div>
 <div><h3>Nobody could see the economy</h3><p>Eleven thousand settlements had happened on the canonical proxy with no explorer. Loxley Scan indexes every one and ranks facilitators, payees and payers.</p></div>
@@ -77,7 +91,7 @@ import { robinhoodChain, createRobinhoodPayer, ensurePermit2Approval } from "@lo
 const wallet = createWalletClient({ account: privateKeyToAccount(KEY), chain: robinhoodChain, transport: http() }).extend(publicActions);
 await ensurePermit2Approval(wallet, "eip155:4663");
 const pay = createRobinhoodPayer(wallet);
-const quote = await pay("https://quotes.example/aapl");</code></pre></div></div>
+const res = await pay("https://seller.example/paid-endpoint");</code></pre></div></div>
 <div class="step"><div class="n">seller</div><div><h3>Charge for an endpoint, with failover</h3><p>Drop the router in where a single facilitator URL used to go. It merges /supported across facilitators and routes by health.</p>
 <pre><code>import { x402ResourceServer } from "@x402/core/server";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
@@ -138,7 +152,7 @@ reclaim(requestId)   after deadline, anyone                                    -
 
 <section id="identity">
 <h2>Agent identity</h2>
-<p class="lede">The ERC-8004 reference registries (Identity, Reputation, Validation) deployed to Robinhood Chain with deterministic addresses, plus a testnet USDG with a built-in faucet so a hackathon team spends day one on product.</p>
+<p class="lede">The ERC-8004 reference registries (Identity, Reputation, Validation) with deploy scripts that put them on Robinhood Chain at deterministic addresses, plus a testnet USDG with a built-in faucet so a hackathon team spends day one on product.</p>
 <pre><code>forge script script/DeployAgentRegistries.s.sol --rpc-url $RHC_TESTNET_RPC_URL --broadcast
 forge script script/DeployMockUSDG.s.sol         --rpc-url $RHC_TESTNET_RPC_URL --broadcast   # testnet only, refuses 4663
 cast send $MOCK_USDG "drip()" --rpc-url $RHC_TESTNET_RPC_URL                                   # 1,000 USDG per day per address</code></pre>

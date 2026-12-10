@@ -1,18 +1,18 @@
 # Loxley
 
-**The x402 rail for Robinhood Chain.** An open facilitator, a facilitator router with failover, a settlement explorer, a per-request escrow with attested refunds, and ERC-8004 agent identity, all for USDG payments on Robinhood Chain (`eip155:4663`) and its testnet (`eip155:46630`).
+Loxley is an open-source x402 payment rail for Robinhood Chain: a self-hostable facilitator, a failover router SDK, a settlement explorer and a per-request escrow for USDG payments on Robinhood Chain (`eip155:4663`) and its testnet (`eip155:46630`).
 
-Everything runs on the canonical contracts the reference x402 SDKs already use (Uniswap Permit2 and the audited `x402ExactPermit2Proxy` / `x402UptoPermit2Proxy`, both live on 4663 and 46630) and on the reference `@x402/*` packages. Apache-2.0.
+It also ships the ERC-8004 agent identity registries as deterministic deploy scripts. Everything runs on the canonical contracts the reference x402 SDKs already use (Uniswap Permit2 and the audited `x402ExactPermit2Proxy` / `x402UptoPermit2Proxy`, both live on 4663 and 46630) and on the reference `@x402/*` packages. Apache-2.0.
 
 ## Why this exists
 
 Robinhood Chain's stablecoin, USDG, implements neither EIP-3009 nor EIP-2612. That has three consequences the rest of the x402 ecosystem never had to deal with:
 
 1. Every payment is a Permit2 witness transfer, so a payer needs one on-chain `approve(Permit2)` before their first payment, and a wallet that only holds USDG cannot pay for that transaction.
-2. USDG is not a registered default asset in the published SDKs, so a stock reference client refuses to pay a 4663 quote at all (`spendControls` rejects non-default assets).
+2. USDG was not a registered default asset in the reference SDKs, so a stock client refused to pay a 4663 quote at all (`spendControls` rejects non-default assets). `@x402/evm` 2.33.0, the version this repo pins, lists USDG for `eip155:4663` in its default-asset table; older releases still need the runtime shim.
 3. Every seller on the chain pointed at a single hosted facilitator, with no failover and no way to see what was settling.
 
-Loxley fixes all three: an upstream registry PR plus a runtime shim for (2), approval gas grants and an approval helper for (1), and a router, an explorer and a self-hostable facilitator for (3). Then it adds the two contracts the chain was missing: an escrow so a bad response is a refund instead of a loss, and the ERC-8004 registries so agents have an identity here.
+Loxley addresses all three: a runtime shim for (2) (and the upstream registry PR behind it), approval gas grants and an approval helper for (1), and a router, an explorer and a self-hostable facilitator for (3). Then it adds the two contracts the chain was missing: an escrow so a bad response is a refund instead of a loss, and the ERC-8004 registries so agents have an identity here.
 
 ## What is in the box
 
@@ -28,8 +28,10 @@ Loxley fixes all three: an upstream registry PR plus a runtime shim for (2), app
 
 ## Quickstart
 
+Requirements: Node `^22.20.0 || >=24.5.0`, pnpm 10, and [Foundry](https://book.getfoundry.sh) for the contract tests and the fork end-to-end test. The packages are not published to npm yet, so work from a clone.
+
 ```bash
-git clone https://github.com/nirholas/loxley && cd loxley
+git clone --recurse-submodules https://github.com/nirholas/loxley && cd loxley   # submodules hold the contract dependencies
 pnpm install
 pnpm -r build
 pnpm test                       # vitest across packages and apps
@@ -46,8 +48,8 @@ import { robinhoodChain, createRobinhoodPayer, ensurePermit2Approval } from "@lo
 
 const wallet = createWalletClient({ account: privateKeyToAccount(KEY), chain: robinhoodChain, transport: http() }).extend(publicActions);
 await ensurePermit2Approval(wallet, "eip155:4663");      // one-time on-chain approve(Permit2); returns null if already done
-const pay = createRobinhoodPayer(wallet);                 // fetch that answers 402s, spend controls opened for USDG
-const res = await pay("https://quotes.example/aapl");
+const pay = createRobinhoodPayer(wallet);                 // fetch that answers 402s in USDG, capped at $1 per payment by default
+const res = await pay("https://seller.example/paid-endpoint");
 ```
 
 ### Charge for an endpoint with facilitator failover
@@ -96,7 +98,17 @@ The "computed" rows are the CREATE2 addresses the deploy scripts will produce; t
 
 ## Upstream
 
-Registering USDG as the default asset for `eip155:4663` in the TypeScript, Go and Python x402 SDKs is in flight upstream (`x402-foundation/x402`, commit `d14d260`, not yet in a published release as of `@x402/evm` 2.24.0). Until a release ships it, `registerRobinhoodMoneyParser()` (servers) and `createRobinhoodPayer()` (clients, via spend controls) cover the gap at runtime, and both keep working after.
+Registering USDG as the default asset for `eip155:4663` in the TypeScript, Go and Python x402 SDKs was proposed upstream (`x402-foundation/x402`, commit `d14d260`, see [docs/upstream-pr.md](docs/upstream-pr.md)). The TypeScript `@x402/evm` 2.33.0 that this repo pins now lists USDG for `eip155:4663` in its default-asset table. `registerRobinhoodMoneyParser()` (servers) and `createRobinhoodPayer()` (clients, via spend controls) stay in place for clients on older releases and keep working with newer ones.
+
+## What it does with funds and keys
+
+Loxley is payment plumbing, not a trading bot: nothing here buys, sells or speculates. Three components can move money, each with its own key:
+
+- **Payer (`createRobinhoodPayer`)**: your wallet signs one Permit2 witness transfer per 402 quote. The per-payment cap is `maxAmountPerPayment`, default `"1000000"` atomic USDG ($1); pass `false` to remove it. `ensurePermit2Approval()` sends one on-chain `approve(Permit2, max)` for USDG, which is a real transaction from your wallet. It signs only when a quote comes back 402 and is within the cap.
+- **Facilitator (`apps/facilitator`)**: needs `FACILITATOR_PRIVATE_KEY` with ETH on every network it serves. It pays gas to broadcast `settle()` calls, and `POST /gas-grant` sends at most `GAS_GRANT_WEI` (default 0.00005 ETH) once per address per network, only to wallets holding USDG and no Permit2 allowance, and stops when its own balance would drop under `GAS_GRANT_RESERVE_WEI` (0.002 ETH). `/verify` only simulates; there is no separate dry-run flag, so run it against `eip155:46630` first. It never holds buyer funds.
+- **Contract deployer (`contracts/script`)**: `DEPLOYER_PRIVATE_KEY` is read only by the Foundry deploy scripts, which broadcast real transactions when you pass `--broadcast`. `LoxleyEscrow` has no admin, no upgrade path and no pause.
+
+Loxley Scan is read-only: it indexes logs over RPC and needs no key. The fork end-to-end test generates fresh throwaway keys on each run.
 
 ## Layout
 
@@ -109,6 +121,40 @@ apps/web              landing page
 contracts             Foundry: src, test, script, lib (forge-std, OpenZeppelin v5, Permit2, ERC-8004 RI)
 docs                  documentation
 ```
+
+## FAQ
+
+### What is Loxley?
+
+An x402 payment rail for Robinhood Chain. x402 is the HTTP 402 pay-per-request protocol; Loxley supplies what Robinhood Chain needs to use it: a facilitator that verifies and settles payments, a router SDK that fails over between facilitators, a settlement explorer, an escrow contract and ERC-8004 registry deploys.
+
+### Which token and networks does it support?
+
+USDG (6 decimals) on Robinhood Chain mainnet `eip155:4663` and testnet `eip155:46630`. Testnet has no USDG at the mainnet address, so `contracts/src/MockUSDG.sol` is the testnet stand-in, with a `drip()` faucet. `FACILITATOR_NETWORKS` accepts only those two.
+
+### Why does every payment go through Permit2?
+
+USDG implements neither EIP-3009 nor EIP-2612, so the only gasless authorization available is a Permit2 `permitWitnessTransferFrom`, which the canonical x402 proxies wrap. The cost is a one-time on-chain `approve(Permit2)` per payer.
+
+### What if my wallet holds USDG but no ETH?
+
+It cannot pay for the approval itself. `requestGasGrant(facilitatorUrl, address)` (or `POST /gas-grant`) asks a Loxley facilitator for the ETH, once per address, under the limits listed in [What it does with funds and keys](#what-it-does-with-funds-and-keys). Refusals come back with a reason such as `insufficient_usdg`, `already_approved`, `has_gas` or `facilitator_reserve`.
+
+### How does the router fail over without double-charging?
+
+`FacilitatorRouter` scores facilitators by latency, benches one after consecutive failures (default 2, for 30 seconds) and, with `requireNetwork` set, only routes to facilitators that advertise that network in `/supported`. A verify can fall through to the next facilitator. A settle falls through only on errors that happened before the facilitator acted; a settle that times out is not retried and surfaces as a `RouterError`, because it may already have landed. The facilitator also keys every settle on a hash of the signed payload, so a replayed `/settle` returns the original receipt instead of broadcasting again.
+
+### Do I need to run a facilitator myself?
+
+No. `KNOWN_FACILITATORS` in `@loxley/sdk` lists two hosted URLs, and you can pass your own list to `FacilitatorRouter`. Check that the endpoints you rely on answer `/supported` before you depend on them. To self-host, set `FACILITATOR_PRIVATE_KEY` and run `pnpm facilitator`; see [docs/facilitator.md](docs/facilitator.md).
+
+### What does the escrow add?
+
+Plain `exact` settles before the buyer sees the response. `LoxleyEscrow` holds the exact price after a Permit2 witness transfer until an attestor signs a receipt: `release` pays the payee, `refund` returns the funds to the payer, and `reclaim` returns them after the deadline if no receipt arrives. See [docs/escrow.md](docs/escrow.md). The addresses in the Contracts table are computed CREATE2 addresses; deploy the contract before relying on one.
+
+### Is it affiliated with Robinhood?
+
+No. See the License section: Loxley is not affiliated with Robinhood Markets or Paxos.
 
 ## License
 

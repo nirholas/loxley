@@ -1,5 +1,7 @@
 # Upstream: make eip155:4663 a first-class x402 network
 
+Status: `@x402/evm` 2.33.0, the version this repo pins, lists USDG for `eip155:4663` in its default-asset table. The text below records what the change contained and why.
+
 The x402 reference SDKs keep a per-chain default-asset table. A chain in that table gets `"$0.01"` pricing for free, appears in the Bazaar's network list, and, since `@x402/core` 2.24, is accepted by client spend controls without an allow-list. Robinhood Chain is not in it. The practical effect today: a stock `x402Client` refuses a USDG 402 with `All payment requirements were rejected by spendControls`.
 
 The branch `robinhood-chain-usdg-default-asset` on the `nirholas/x402` fork adds the entry to all three registries and the docs, following [DEFAULT_ASSETS.md](https://github.com/x402-foundation/x402/blob/main/DEFAULT_ASSETS.md):
@@ -18,4 +20,4 @@ The testnet entry is deliberately absent until the `MockUSDG` faucet token is de
 
 Open the PR from the fork: https://github.com/nirholas/x402/pull/new/robinhood-chain-usdg-default-asset
 
-Until it merges, `registerRobinhoodMoneyParser` (sellers) and `createRobinhoodPayer` (buyers) in this repo do the same job at runtime.
+For clients on releases without the entry, `registerRobinhoodMoneyParser` (sellers) and `createRobinhoodPayer` (buyers) in this repo do the same job at runtime.
