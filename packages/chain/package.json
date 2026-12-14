@@ -15,5 +15,5 @@
   },
   "peerDependencies": { "viem": "^2.0.0", "@x402/core": "^2.0.0" },
   "peerDependenciesMeta": { "@x402/core": { "optional": true } },
-  "devDependencies": { "typescript": "^7.0.2", "vitest": "^4.1.12", "viem": "^2.48.0", "@x402/core": "^2.33.0" }
+  "devDependencies": { "typescript": "^7.0.2", "vitest": "^5.1.2", "viem": "^2.48.0", "@x402/core": "^2.33.0" }
 }
